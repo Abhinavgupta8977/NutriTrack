@@ -1,0 +1,103 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  goals         Goals?
+  diaryEntries  DiaryEntry[]
+  customFoods   Food[] @relation("CustomFoods")
+  recipes       Recipe[]
+  weightLogs    WeightLog[]
+}
+
+model Goals {
+  id               String @id @default(cuid())
+  userId           String @unique
+  user             User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  calorieTarget    Int
+  proteinTargetG   Int
+  carbTargetG      Int
+  fatTargetG       Int
+  updatedAt        DateTime @updatedAt
+}
+
+model Food {
+  id              String   @id @default(cuid())
+  source          String   // "usda" | "openfoodfacts" | "custom"
+  externalId      String?  @unique
+  barcode         String?  @unique
+  name            String
+  servingSizeG    Float
+  calories        Float
+  proteinG        Float
+  carbsG          Float
+  fatG            Float
+  createdBy       String?
+  customFoodUser  User?    @relation("CustomFoods", fields: [createdBy], references: [id], onDelete: SetNull)
+  createdAt       DateTime @default(now())
+
+  diaryEntries    DiaryEntry[]
+  recipeIngredients RecipeIngredient[]
+
+  @@index([name])
+  @@index([barcode])
+}
+
+model DiaryEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  foodId    String
+  food      Food     @relation(fields: [foodId], references: [id])
+  date      DateTime
+  mealType  String   // "breakfast" | "lunch" | "dinner" | "snack"
+  quantityG Float
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([date])
+}
+
+model WeightLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime
+  weightKg  Float
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([date])
+}
+
+model Recipe {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name            String
+  totalServings   Float
+  createdAt       DateTime @default(now())
+
+  ingredients RecipeIngredient[]
+}
+
+model RecipeIngredient {
+  id        String @id @default(cuid())
+  recipeId  String
+  recipe    Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  foodId    String
+  food      Food   @relation(fields: [foodId], references: [id])
+  quantityG Float
+}

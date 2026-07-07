@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
+import { utcDayRange } from '../lib/dates';
 
 export const getDailySummary = async (req: Request, res: Response) => {
   try {
@@ -10,9 +11,11 @@ export const getDailySummary = async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Date query parameter required' });
     }
 
-    const date = new Date(dateStr);
-    const startOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-    const endOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+    const range = utcDayRange(dateStr);
+    if (!range) {
+      return res.status(400).json({ error: 'Invalid date' });
+    }
+    const { start: startOfDay, end: endOfDay } = range;
 
     // Get all entries for the day
     const entries = await prisma.diaryEntry.findMany({

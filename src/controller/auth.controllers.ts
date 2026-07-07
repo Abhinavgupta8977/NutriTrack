@@ -56,6 +56,9 @@ export const register = async (req: Request, res: Response) => {
       refreshToken,
     });
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
+    }
     res.status(500).json({ error: 'Registration failed' });
   }
 };
@@ -96,6 +99,9 @@ export const login = async (req: Request, res: Response) => {
       refreshToken,
     });
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
+    }
     res.status(500).json({ error: 'Login failed' });
   }
 };

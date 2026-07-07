@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { z } from 'zod';
+import { utcDayRange } from '../lib/dates';
 
 const createEntrySchema = z.object({
   foodId: z.string(),
@@ -18,10 +19,16 @@ export const getDiaryEntries = async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Date query parameter required' });
     }
 
+    // match the whole day, the way the summary controller does
+    const range = utcDayRange(date);
+    if (!range) {
+      return res.status(400).json({ error: 'Invalid date' });
+    }
+
     const entries = await prisma.diaryEntry.findMany({
       where: {
         userId,
-        date: new Date(date),
+        date: { gte: range.start, lt: range.end },
       },
       include: {
         food: true,
@@ -55,6 +62,9 @@ export const createDiaryEntry = async (req: Request, res: Response) => {
 
     res.status(201).json(entry);
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: 'Invalid input', details: error.issues });
+    }
     res.status(500).json({ error: 'Failed to create entry' });
   }
 };

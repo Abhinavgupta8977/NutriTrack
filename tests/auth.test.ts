@@ -31,6 +31,18 @@ describe('Auth endpoints', () => {
     expect(data.refreshToken).toBeDefined();
   });
 
+  it('should reject registration with an invalid email', async () => {
+    const response = await fetch(`${API_URL}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...testUser, email: 'not-an-email' }),
+    });
+
+    expect(response.status).toBe(400);
+    const data = await response.json();
+    expect(data.error).toBeDefined();
+  });
+
   it('should log in with correct credentials', async () => {
     // First register
     await fetch(`${API_URL}/api/auth/register`, {

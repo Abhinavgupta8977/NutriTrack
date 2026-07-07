@@ -72,6 +72,8 @@ describe('Diary endpoints', () => {
     expect(response.status).toBe(200);
     const data = await response.json();
     expect(Array.isArray(data)).toBe(true);
+    // the entry logged above (at any time of day) must fall inside the day range
+    expect(data.some((e: any) => e.id === entryId)).toBe(true);
   });
 
   it('should update a diary entry', async () => {
